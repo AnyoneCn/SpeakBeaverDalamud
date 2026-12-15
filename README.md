@@ -2,7 +2,7 @@
 
 > **API 15 适配说明（2026-12）**  
 > 本副本已更新至最新的 Dalamud API 15（Dalamud 15.0.4.3，对应 .NET 10 SDK），并将 ECommons 更新到最新版本（3.2.1.28，直接随仓库附带在 `ECommons/` 中）。  
-> 原作者的远程插件库目前仍指向 API 9 的旧构建，因此请使用本地构建的版本：在游戏内输入 `/xlsettings`，进入“实验性”页面，将编译输出目录 `SpeakBeaver/bin/x64/Release/` 下的 `SpeakBeaver.dll` 加入 Dev Plugin Locations；随后在 `/xlplugins` 的开发者工具中启用 Speak Beaver。仓库中的 `dist/` 目录也提供了可直接使用的打包版本。  
+> 本仓库已包含自己的 Dalamud 插件库清单：在游戏内输入 `/xlsettings`，进入“实验性（测试版）” → “自定义插件库”，添加 `https://raw.githubusercontent.com/AnyoneCn/SpeakBeaverDalamud/master/pluginmaster.json` 并保存，然后在 `/xlplugins` 中搜索并安装 Speak Beaver 即可。也可以把编译输出目录 `SpeakBeaver/bin/x64/Release/` 下的 `SpeakBeaver.dll` 加入 Dev Plugin Locations 进行本地开发加载。仓库中的 `dist/` 目录也提供了可直接使用的打包版本。  
 > 重新构建需要 .NET 10 SDK，并已安装 XIVLauncher/Dalamud（或通过 `DALAMUD_HOME` 指向 Dalamud 的 dev 目录）：`dotnet build SpeakBeaver/SpeakBeaver.csproj -c Release`。  
 > 注意：`/svoice`（不带参数）现在会打开主窗口；另外修复了窗口绘制时多余的 `ImGui.End()` 调用。
 
@@ -17,7 +17,7 @@
 插拔麦克风后重启语音控制可能需要重新初始化语音服务，也就是说“当前语音服务状态”不是静默或者停止时，想开启语音服务的话，就要点一下初始化语音服务按钮。如果语音控制功能出了其他问题也可以点一下这个按钮试试，如果还不行就重启一下插件。
 
 ## 语音转文字配置方式
-1. 在Dalamud设置-测试版中添加我的插件库``https://raw.githubusercontent.com/uiharuayako/DalamudPlugins/main/pluginmaster.json``，加载插件``Speak Beaver``
+1. 在 Dalamud 设置 → 实验性（测试版）→ 自定义插件库中添加本仓库的插件库：``https://raw.githubusercontent.com/AnyoneCn/SpeakBeaverDalamud/master/pluginmaster.json``，然后加载插件``Speak Beaver``
 2. 进入[讯飞开放平台](https://www.xfyun.cn/)，申请一个开发者账号
 3. 进入控制台，点击创建新应用，随便写一点内容。再次进入控制台，进入你创建的应用，在左边的菜单里找到 **语音听写（流式版）** 。这个东西每天都有500次的免费识别次数，真的真的用不完，相信我。如果你实在担心用完或者想和很多亲友分享（5人以上？），设置个支付密码就可以白嫖50000的服务量。
 4. 在右边找到“服务接口认证信息”，把APPID、APISecret、APIKey的一串代码复制到插件设置的讯飞Api设置里，注意不要多复制出空格。

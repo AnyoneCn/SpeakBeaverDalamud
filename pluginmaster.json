@@ -1,0 +1,27 @@
+[
+    {
+        "Author": "Uiharu / AnyoneCn",
+        "Name": "Speak Beaver",
+        "Punchline": "大河狸会帮助你输入信息，但是代价是什么呢",
+        "Description": "/speak 打开主界面，主界面里有命令帮助和使用说明，/svoice 打开语音控制界面",
+        "InternalName": "SpeakBeaver",
+        "AssemblyVersion": "0.2.0.0",
+        "RepoUrl": "https://github.com/AnyoneCn/SpeakBeaverDalamud",
+        "ApplicableVersion": "any",
+        "Tags": [
+            "speak",
+            "voice",
+            "beavers"
+        ],
+        "DalamudApiLevel": 15,
+        "LoadPriority": 0,
+        "IconUrl": "https://raw.githubusercontent.com/AnyoneCn/SpeakBeaverDalamud/master/Data/beaver.png",
+        "DownloadLinkInstall": "https://github.com/AnyoneCn/SpeakBeaverDalamud/raw/master/releases/SpeakBeaver-0.2.0.0.zip",
+        "IsHide": false,
+        "IsTestingExclusive": false,
+        "DownloadLinkTesting": "https://github.com/AnyoneCn/SpeakBeaverDalamud/raw/master/releases/SpeakBeaver-0.2.0.0.zip",
+        "DownloadLinkUpdate": "https://github.com/AnyoneCn/SpeakBeaverDalamud/raw/master/releases/SpeakBeaver-0.2.0.0.zip",
+        "DownloadCount": 0,
+        "LastUpdate": "1797322803"
+    }
+]
