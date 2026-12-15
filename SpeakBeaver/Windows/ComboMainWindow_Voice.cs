@@ -1,16 +1,4 @@
-using System;
-using System.Numerics;
-using Dalamud.Game.Gui.FlyText;
-using Dalamud.Game.Gui.Toast;
-using Dalamud.Game.Text;
-using Dalamud.Game.Text.SeStringHandling;
-using Dalamud.Game.Text.SeStringHandling.Payloads;
-using Dalamud.Interface.Colors;
-using Dalamud.Interface.Windowing;
-using ImGuiNET;
-using ImGuiScene;
-using Lumina.Excel.GeneratedSheets;
-using Microsoft.VisualBasic.Logging;
+using Dalamud.Bindings.ImGui;
 
 namespace SpeakBeaver.Windows;
 

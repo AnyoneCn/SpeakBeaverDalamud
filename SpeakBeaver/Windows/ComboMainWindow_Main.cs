@@ -1,27 +1,22 @@
 using System;
 using System.Numerics;
-using Dalamud.Game.Gui.FlyText;
-using Dalamud.Game.Gui.Toast;
+using Dalamud.Bindings.ImGui;
 using Dalamud.Game.Text;
 using Dalamud.Game.Text.SeStringHandling;
 using Dalamud.Game.Text.SeStringHandling.Payloads;
 using Dalamud.Interface.Colors;
-using Dalamud.Interface.Internal;
+using Dalamud.Interface.Textures.TextureWraps;
 using Dalamud.Interface.Windowing;
 using ECommons.DalamudServices;
-using ImGuiNET;
-using ImGuiScene;
-using Lumina.Excel.GeneratedSheets;
-using Microsoft.VisualBasic.Logging;
 
 namespace SpeakBeaver.Windows;
 
 public partial class ComboMainWindow : Window, IDisposable
 {
-    private IDalamudTextureWrap beaverImage;
-    private Plugin plugin;
+    private readonly IDalamudTextureWrap? beaverImage;
+    private readonly Plugin plugin;
 
-    public ComboMainWindow(Plugin plugin, IDalamudTextureWrap beaverImage) : base(
+    public ComboMainWindow(Plugin plugin, IDalamudTextureWrap? beaverImage) : base(
         "Speak Beaver")
     {
         SizeConstraints = new WindowSizeConstraints
@@ -37,7 +32,7 @@ public partial class ComboMainWindow : Window, IDisposable
     public void Dispose()
     {
         Speech2Text.Dispose();
-        beaverImage.Dispose();
+        beaverImage?.Dispose();
     }
 
     public override void Draw()
@@ -62,12 +57,19 @@ public partial class ComboMainWindow : Window, IDisposable
             }
             ImGui.EndTabBar();
         }
-        ImGui.End();
     }
 
     public void DrawMain()
     {
-        ImGui.Image(beaverImage.ImGuiHandle, new Vector2(32, 32));
+        if (beaverImage != null)
+        {
+            ImGui.Image(beaverImage.Handle, new Vector2(32, 32));
+        }
+        else
+        {
+            ImGui.Text("（图片加载失败）");
+        }
+
         ImGui.SameLine();
         ImGui.TextColored(ImGuiColors.DPSRed, $"大河狸会替代你说话，快说");
         ImGui.SameLine();
@@ -80,7 +82,7 @@ public partial class ComboMainWindow : Window, IDisposable
                                        new TextPayload("谢谢大河狸！"), new IconPayload(BitmapFontIcon.AutoTranslateEnd)
                 ),
                 Name =
-                    $"大河狸（曾经是{Svc.ClientState.LocalPlayer.Name}@{Svc.ClientState.LocalPlayer.HomeWorld.GameData.Name}）",
+                    $"大河狸（曾经是{Svc.PlayerState.CharacterName}@{Svc.PlayerState.HomeWorld.Value.Name}）",
                 Type = XivChatType.NPCDialogue
             });
         }
@@ -136,17 +138,8 @@ public partial class ComboMainWindow : Window, IDisposable
             ImGui.TextColored(ImGuiColors.DalamudViolet, "第一次使用？点击插件主页查看使(bai)用(piao)指南！");
         }
 #if DEBUG
-            if (ImGui.Button("测试用按钮"))
+        if (ImGui.Button("测试用按钮"))
         {
-            // Plugin.ChatGui.PrintChat(new XivChatEntry()
-            // {
-            //     Message = new SeString(
-            //         new IconPayload(BitmapFontIcon.AutoTranslateBegin),
-            //         new TextPayload("测试")
-            //     ),
-            //     Name = "测试",
-            //     Type = XivChatType.Say
-            // });
             Plugin.SendChatMessage("/s nihao", true);
         }
 #endif

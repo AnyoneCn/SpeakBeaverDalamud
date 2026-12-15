@@ -1,6 +1,3 @@
-using Dalamud.Logging;
-using ImGuiNET;
-using Lumina.Excel.GeneratedSheets;
 using System.Linq;
 using System.Numerics;
 using System.Text.Json;

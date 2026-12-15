@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using Dalamud.Logging;
 using ECommons.DalamudServices;
 
 namespace SpeakBeaver
@@ -63,7 +62,7 @@ namespace SpeakBeaver
             {
                 var sendMsg = Plugin.Configuration.ChannelDictionary[Plugin.Configuration.Channel] + msg;
 #if DEBUG
-                PluginLog.Log("SendMsg: " + sendMsg);
+                Svc.Log.Info("SendMsg: " + sendMsg);
 #endif
                 Plugin.SendChatMessage(sendMsg, true);
             }

@@ -1,5 +1,11 @@
 # SpeakBeaver 语音大河狸
 
+> **API 15 适配说明（2026-12）**  
+> 本副本已更新至最新的 Dalamud API 15（Dalamud 15.0.4.3，对应 .NET 10 SDK），并将 ECommons 更新到最新版本（3.2.1.28，直接随仓库附带在 `ECommons/` 中）。  
+> 原作者的远程插件库目前仍指向 API 9 的旧构建，因此请使用本地构建的版本：在游戏内输入 `/xlsettings`，进入“实验性”页面，将编译输出目录 `SpeakBeaver/bin/x64/Release/` 下的 `SpeakBeaver.dll` 加入 Dev Plugin Locations；随后在 `/xlplugins` 的开发者工具中启用 Speak Beaver。仓库中的 `dist/` 目录也提供了可直接使用的打包版本。  
+> 重新构建需要 .NET 10 SDK，并已安装 XIVLauncher/Dalamud（或通过 `DALAMUD_HOME` 指向 Dalamud 的 dev 目录）：`dotnet build SpeakBeaver/SpeakBeaver.csproj -c Release`。  
+> 注意：`/svoice`（不带参数）现在会打开主窗口；另外修复了窗口绘制时多余的 `ImGui.End()` 调用。
+
 这是一个让FF14支持语音输入的程序。和[Python版](https://github.com/uiharuayako/SpeakBeaver)原理相同但更为方便快捷  
 
 其主要有两个，相互独立的功能

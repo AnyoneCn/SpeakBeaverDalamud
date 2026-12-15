@@ -9,7 +9,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Timers;
 using System.Web;
-using Dalamud.Game.Text;
+using ECommons.DalamudServices;
 using WebSocket4Net;
 
 namespace SpeakBeaver
@@ -120,7 +120,7 @@ namespace SpeakBeaver
         private static void OnRecordingStopped(object sender, EventArgs e)
         {
             status = VoiceStatus.LastFrame;
-            Dalamud.Logging.PluginLog.Log("SpeakBeaver：录制停止");
+            Svc.Log.Info("SpeakBeaver：录制停止");
         }
 
         private static void OnDataAvailable(object sender, WaveInEventArgs e)
@@ -188,19 +188,19 @@ namespace SpeakBeaver
 
         private static void OnError(object sender, SuperSocket.ClientEngine.ErrorEventArgs e)
         {
-            Dalamud.Logging.PluginLog.Log("SpeakBeaver：ws错误");
+            Svc.Log.Info("SpeakBeaver：ws错误");
             status = VoiceStatus.LastFrame;
-            Dalamud.Logging.PluginLog.Log(e.Exception.Message);
+            Svc.Log.Info(e.Exception.Message);
         }
 
         private static void OnMessageReceived(object sender, MessageReceivedEventArgs e)
         {
-            Dalamud.Logging.PluginLog.Log("SpeakBeaver：ws收到消息");
-            Dalamud.Logging.PluginLog.Log(e.Message);
+            Svc.Log.Info("SpeakBeaver：ws收到消息");
+            Svc.Log.Info(e.Message);
             dynamic msg = JsonConvert.DeserializeObject(e.Message);
             if (msg.code != 0)
             {
-                Dalamud.Logging.PluginLog.Error($"error => {msg.message},sid => {msg.sid}");
+                Svc.Log.Error($"error => {msg.message},sid => {msg.sid}");
                 return;
             }
 
@@ -216,19 +216,19 @@ namespace SpeakBeaver
                 sb += item.cw[0].w;
             }
 #if DEBUG
-            Dalamud.Logging.PluginLog.Log($"识别结果{sb}");
+            Svc.Log.Info($"识别结果{sb}");
 #endif
             MsgToSend = sb;
             if (msg.data.status == 2)
             {
-                Dalamud.Logging.PluginLog.Log("识别结束");
+                Svc.Log.Info("识别结束");
                 webSocket.Close();
             }
         }
 
         private static void OnClosed(object sender, EventArgs e)
         {
-            Dalamud.Logging.PluginLog.Log("SpeakBeaver：本次ws连接关闭");
+            Svc.Log.Info("SpeakBeaver：本次ws连接关闭");
             if (IsRecording)
             {
                 RecStatusConfig.OnEnd();
@@ -239,12 +239,12 @@ namespace SpeakBeaver
 
         private static void OnDataReceived(object sender, EventArgs e)
         {
-            Dalamud.Logging.PluginLog.Log("SpeakBeaver：收到ws返回信息");
+            Svc.Log.Info("SpeakBeaver：收到ws返回信息");
         }
 
         private static void OnOpened(object sender, EventArgs e)
         {
-            Dalamud.Logging.PluginLog.Log("SpeakBeaver：ws连接开启，尝试开启录音");
+            Svc.Log.Info("SpeakBeaver：ws连接开启，尝试开启录音");
             recorder.StartRecording();
             RecStatusConfig.OnStart();
             // 设置自动停止
@@ -257,8 +257,7 @@ namespace SpeakBeaver
             string date = DateTime.Now.ToString("R");
             string requestLine = $"GET {url.AbsolutePath} HTTP/1.1";
             string signatureOrigin = $"host: {url.Host}\ndate: {date}\n{requestLine}";
-            HMAC hmac = HMAC.Create("System.Security.Cryptography.HMACSHA256");
-            hmac.Key = Encoding.UTF8.GetBytes(apiSecret);
+            using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(apiSecret));
             var sigBytes = hmac.ComputeHash(Encoding.UTF8.GetBytes(signatureOrigin));
             string signature = Convert.ToBase64String(sigBytes);
             string authorizationOrigin =
@@ -340,13 +339,13 @@ namespace SpeakBeaver
         {
             if (status == VoiceStatus.LastFrame) return;
             status = VoiceStatus.LastFrame;
-            Dalamud.Logging.PluginLog.Log("SpeakBeaver：自动停止转写");
+            Svc.Log.Info("SpeakBeaver：自动停止转写");
         }
 
         public static void Stop()
         {
             status = VoiceStatus.LastFrame;
-            Dalamud.Logging.PluginLog.Log("SpeakBeaver：手动停止");
+            Svc.Log.Info("SpeakBeaver：手动停止");
         }
     }
 }

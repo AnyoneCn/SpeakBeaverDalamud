@@ -1,24 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Dalamud.NET.Sdk/15.0.0">
     <PropertyGroup>
-        <Authors>Uiharu</Authors>
-        <Company></Company>
-        <Version>0.1.0.5</Version>
-        <Description>Speak Beaver</Description>
-        <Copyright></Copyright>
-        <PackageProjectUrl>https://github.com/uiharuayako/SpeakBeaverDalamud</PackageProjectUrl>
-    </PropertyGroup>
-
-    <PropertyGroup>
-        <TargetFramework>net7.0-windows</TargetFramework>
-        <Platforms>x64</Platforms>
-        <Nullable>enable</Nullable>
-        <LangVersion>latest</LangVersion>
-        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-        <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
-        <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-        <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+        <Author>Uiharu</Author>
+        <Name>Speak Beaver</Name>
+        <Version>0.2.0.0</Version>
+        <Punchline>大河狸会帮助你输入信息，但是代价是什么呢</Punchline>
+        <Description>/speak 打开主界面，主界面里有命令帮助和使用说明，/svoice 打开语音控制界面</Description>
+        <RepoUrl>https://github.com/uiharuayako/SpeakBeaverDalamud</RepoUrl>
+        <IconUrl>https://raw.githubusercontent.com/uiharuayako/SpeakBeaverDalamud/master/Data/beaver.png</IconUrl>
+        <Tags>speak;voice;beavers</Tags>
+        <ApplicableVersion>any</ApplicableVersion>
     </PropertyGroup>
 
     <ItemGroup>
@@ -28,49 +20,11 @@
         </Content>
     </ItemGroup>
 
-    <PropertyGroup>
-        <DalamudLibPath>$(AppData)\XIVLauncher\addon\Hooks\dev\</DalamudLibPath>
-        <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
-    </PropertyGroup>
-
-    <PropertyGroup Condition="'$([System.Runtime.InteropServices.RuntimeInformation]::IsOSPlatform($([System.Runtime.InteropServices.OSPlatform]::Linux)))'">
-        <DalamudLibPath>$(DALAMUD_HOME)/</DalamudLibPath>
-    </PropertyGroup>
-
     <ItemGroup>
         <ProjectReference Include="..\ECommons\ECommons\ECommons.csproj" />
-        <PackageReference Include="DalamudPackager" Version="2.1.11" />
         <PackageReference Include="NAudio" Version="2.1.0" />
-        <PackageReference Include="System.Speech" Version="7.0.0" />
+        <PackageReference Include="System.Speech" Version="10.0.16" />
         <PackageReference Include="WebSocket4Net" Version="0.15.2" />
-        <Reference Include="FFXIVClientStructs">
-            <HintPath>$(DalamudLibPath)FFXIVClientStructs.dll</HintPath>
-            <Private>false</Private>
-        </Reference>
-        <Reference Include="Newtonsoft.Json">
-            <HintPath>$(DalamudLibPath)Newtonsoft.Json.dll</HintPath>
-            <Private>false</Private>
-        </Reference>
-        <Reference Include="Dalamud">
-            <HintPath>$(DalamudLibPath)Dalamud.dll</HintPath>
-            <Private>false</Private>
-        </Reference>
-        <Reference Include="ImGui.NET">
-            <HintPath>$(DalamudLibPath)ImGui.NET.dll</HintPath>
-            <Private>false</Private>
-        </Reference>
-        <Reference Include="ImGuiScene">
-            <HintPath>$(DalamudLibPath)ImGuiScene.dll</HintPath>
-            <Private>false</Private>
-        </Reference>
-        <Reference Include="Lumina">
-            <HintPath>$(DalamudLibPath)Lumina.dll</HintPath>
-            <Private>false</Private>
-        </Reference>
-        <Reference Include="Lumina.Excel">
-            <HintPath>$(DalamudLibPath)Lumina.Excel.dll</HintPath>
-            <Private>false</Private>
-        </Reference>
     </ItemGroup>
 
 </Project>

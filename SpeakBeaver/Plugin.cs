@@ -1,19 +1,16 @@
 using System.Collections.Generic;
-using Dalamud.Game.Command;
-using Dalamud.IoC;
-using Dalamud.Plugin;
 using System.IO;
-using System.Threading;
-using Dalamud.Game;
-using Dalamud.Game.ClientState;
-using Dalamud.Game.Gui;
+using Dalamud.Game.Command;
 using Dalamud.Game.Gui.Dtr;
-using Dalamud.Game.Gui.FlyText;
-using Dalamud.Game.Gui.Toast;
 using Dalamud.Game.Text;
 using Dalamud.Game.Text.SeStringHandling;
 using Dalamud.Game.Text.SeStringHandling.Payloads;
+using Dalamud.Interface.Textures;
 using Dalamud.Interface.Windowing;
+using Dalamud.IoC;
+using Dalamud.Plugin;
+using Dalamud.Plugin.Services;
+using ECommons;
 using ECommons.Automation;
 using ECommons.DalamudServices;
 using SpeakBeaver.Windows;
@@ -26,47 +23,50 @@ namespace SpeakBeaver
         private const string CommandName = "/speak";
         private const string VoiceCommandName = "/svoice";
 
-        private DalamudPluginInterface PluginInterface { get; init; }
-        public static Configuration Configuration { get; private set; }
+        [PluginService] public static IDalamudPluginInterface PluginInterface { get; private set; } = null!;
+
+        public static Configuration Configuration { get; private set; } = null!;
 
         public WindowSystem WindowSystem = new("SpeakBeaver");
 
         // 状态栏
-        public static DtrBarEntry StatusEntry { get; private set; } = null!;
-        public static DtrBarEntry ChannelBarEntry { get; private set; } = null!;
+        public static IDtrBarEntry StatusEntry { get; private set; } = null!;
+        public static IDtrBarEntry ChannelBarEntry { get; private set; } = null!;
 
-        // 引入Chat，设置成private类型
-        private static Chat chat { get; set; } = null!;
         private ComboMainWindow ComboMainWindow { get; init; }
         // 语音控制
         public VoiceControlManager voiceControl;
-        public Plugin(
-            [RequiredVersion("1.0")] DalamudPluginInterface pluginInterface)
+
+        public Plugin()
         {
-            PluginInterface = pluginInterface;
             Configuration = PluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
             Configuration.Initialize(PluginInterface);
-            // 初始化Chat
-            ECommons.ECommonsMain.Init(pluginInterface, this);
 
-            // you might normally want to embed resources and load them from the manifest stream
+            // 初始化 ECommons（Svc 服务集合）
+            ECommonsMain.Init(PluginInterface, this);
+
+            // 加载插件图片
             var imagePath = Path.Combine(PluginInterface.AssemblyLocation.Directory?.FullName!, "beaver.png");
             Svc.Log.Info(imagePath);
-            var beaverImage = PluginInterface.UiBuilder.LoadImage(imagePath);
-            
+            var beaverImage = Svc.Texture.GetFromFile(imagePath).GetWrapOrDefault();
+            if (beaverImage == null)
+            {
+                Svc.Log.Warning($"无法加载插件图片：{imagePath}");
+            }
+
             // 初始化语音控制
             voiceControl = new VoiceControlManager();
-            
+
             ComboMainWindow = new ComboMainWindow(this, beaverImage);
-            
+
             WindowSystem.AddWindow(ComboMainWindow);
+
             // 初始化状态栏
             StatusEntry = Svc.DtrBar.Get(Name);
             RecStatusConfig.Status = RecStatusConfig.RecStatus.Idle;
             RecStatusConfig.UpdateStatus();
-            ChannelBarEntry= Svc.DtrBar.Get(Name+" Channel");
+            ChannelBarEntry = Svc.DtrBar.Get(Name + " Channel");
             UpdateChannelBar();
-            chat = new Chat();
 
             Svc.Commands.AddHandler(CommandName, new CommandInfo(OnCommand)
             {
@@ -91,7 +91,7 @@ namespace SpeakBeaver
 
             if (!VoiceControlManager.Command.Equals(""))
             {
-                chat.SendMessage(VoiceControlManager.Command);
+                Chat.SendMessage(VoiceControlManager.Command);
                 VoiceControlManager.Command = "";
             }
             RecStatusConfig.UpdateStatus();
@@ -100,24 +100,30 @@ namespace SpeakBeaver
 
         public void Dispose()
         {
-            WindowSystem.RemoveAllWindows();
-            // 这句不写又会怎么样呢？
+            PluginInterface.UiBuilder.Draw -= DrawUI;
+            PluginInterface.UiBuilder.OpenConfigUi -= DrawConfig;
             Svc.Framework.Update -= OnFrameworkUpdate;
+
+            WindowSystem.RemoveAllWindows();
             ComboMainWindow.Dispose();
             StatusEntry.Dispose();
             ChannelBarEntry.Dispose();
             Svc.Commands.RemoveHandler(CommandName);
             Svc.Commands.RemoveHandler(VoiceCommandName);
-            ECommons.ECommonsMain.Dispose();
             voiceControl.Dispose();
+            ECommonsMain.Dispose();
         }
 
         private void OnCommand(string command, string args)
         {
-            // in response to the slash command, just display our main ui
-            // 解析命令
             // 打开主界面
             if (command == CommandName && args.Equals(""))
+            {
+                ComboMainWindow.Toggle();
+                return;
+            }
+            // 打开语音控制界面（与帮助文本保持一致）
+            if (command == VoiceCommandName && args.Equals(""))
             {
                 ComboMainWindow.Toggle();
                 return;
@@ -213,7 +219,7 @@ namespace SpeakBeaver
         {
             if (toServer)
             {
-                chat.SendMessage(message);
+                Chat.SendMessage(message);
             }
             else
             {
@@ -222,9 +228,8 @@ namespace SpeakBeaver
         }
 
         // 开始录音，并且进行限时设置
-        // 这段逻辑是真的混乱啊
         // 这个重载包括了两种可能，如果传入time，就用time，如果没传入time，就默认
-        public void StartSTTWithArgs(int time,Speech2Text.AutoStopType type=Speech2Text.AutoStopType.PassTime)
+        public void StartSTTWithArgs(int time, Speech2Text.AutoStopType type = Speech2Text.AutoStopType.PassTime)
         {
             if (!Speech2Text.IsRecording)
             {
