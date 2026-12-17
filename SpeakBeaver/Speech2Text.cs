@@ -19,15 +19,55 @@ namespace SpeakBeaver
     {
         public static void Dispose()
         {
+            if (timer != null)
+            {
+                timer.Stop();
+                timer.Dispose();
+                timer = null;
+            }
+
+            if (recorder != null)
+            {
+                recorder.DataAvailable -= OnDataAvailable;
+                recorder.RecordingStopped -= OnRecordingStopped;
+                try
+                {
+                    recorder.StopRecording();
+                }
+                catch (Exception)
+                {
+                    // 已经停止录音时忽略
+                }
+                recorder.Dispose();
+                recorder = null;
+            }
+
             if (webSocket != null)
             {
+                webSocket.Opened -= OnOpened;
+                webSocket.DataReceived -= OnDataReceived;
+                webSocket.Closed -= OnClosed;
+                webSocket.Error -= OnError;
+                webSocket.MessageReceived -= OnMessageReceived;
                 webSocket.Close();
                 webSocket.Dispose();
+                webSocket = null;
             }
+
+            IsRecording = false;
+            MsgToSend = "";
+            MsgIsFinal = false;
+            recognitionResult.Clear();
         }
 
         // 线程安全？？
         public static volatile string MsgToSend = "";
+
+        // MsgToSend 是否是本次语音转写的完整最终结果
+        public static volatile bool MsgIsFinal = false;
+
+        // 讯飞流式返回的分片文本会累积到此处
+        private static readonly StringBuilder recognitionResult = new();
 
         // NAudio Recorder
         private static WaveInEvent recorder;
@@ -72,6 +112,7 @@ namespace SpeakBeaver
         public static int SelectedDevice = 0;
 
         public static volatile VoiceStatus status = VoiceStatus.FirstFrame;
+        private static volatile bool lastFrameSent;
 
         // 原生WebSocket好麻烦uwu
         private static WebSocket webSocket;
@@ -90,6 +131,10 @@ namespace SpeakBeaver
             }
             RecStatusConfig.OnConnecting();
             IsRecording = true;
+            MsgToSend = "";
+            MsgIsFinal = false;
+            recognitionResult.Clear();
+            lastFrameSent = false;
             // 创建录音设备
             recorder = new WaveInEvent()
             {
@@ -139,8 +184,8 @@ namespace SpeakBeaver
                         { "language", "zh_cn" },
                         { "domain", "iat" },
                         { "accent", "mandarin" },
-                        { "nbest", 3 },
-                        { "vad_eos", Plugin.Configuration.NoSpeakTime },
+                        { "nbest", Math.Clamp(Plugin.Configuration.MaxAlternatives, 1, 5) },
+                        { "eos", Plugin.Configuration.NoSpeakTime },
                         { "ptt", Plugin.Configuration.AutoPunctuation ? 1 : 0 }
                     };
                     frame.data = new JObject
@@ -148,7 +193,7 @@ namespace SpeakBeaver
                         { "status", (int)VoiceStatus.FirstFrame },
                         { "format", "audio/L16;rate=16000" },
                         { "encoding", "raw" },
-                        { "audio", Convert.ToBase64String(e.Buffer) }
+                        { "audio", Convert.ToBase64String(e.Buffer, 0, e.BytesRecorded) }
                     };
                     webSocket.Send(frame.ToString());
                     status = VoiceStatus.ContinueFrame;
@@ -162,20 +207,26 @@ namespace SpeakBeaver
                         { "status", (int)VoiceStatus.ContinueFrame },
                         { "format", "audio/L16;rate=16000" },
                         { "encoding", "raw" },
-                        { "audio", Convert.ToBase64String(e.Buffer) }
+                        { "audio", Convert.ToBase64String(e.Buffer, 0, e.BytesRecorded) }
                     };
                     webSocket.Send(frame.ToString());
                 }
                     break;
                 case VoiceStatus.LastFrame:
                 {
+                    if (lastFrameSent)
+                    {
+                        break;
+                    }
+
+                    lastFrameSent = true;
                     dynamic frame = new JObject();
                     frame.data = new JObject
                     {
                         { "status", (int)VoiceStatus.LastFrame },
                         { "format", "audio/L16;rate=16000" },
                         { "encoding", "raw" },
-                        { "audio", Convert.ToBase64String(e.Buffer) }
+                        { "audio", Convert.ToBase64String(e.Buffer, 0, e.BytesRecorded) }
                     };
                     webSocket.Send(frame.ToString());
                     recorder.StopRecording();
@@ -197,29 +248,52 @@ namespace SpeakBeaver
         {
             Svc.Log.Info("SpeakBeaver：ws收到消息");
             Svc.Log.Info(e.Message);
-            dynamic msg = JsonConvert.DeserializeObject(e.Message);
-            if (msg.code != 0)
-            {
-                Svc.Log.Error($"error => {msg.message},sid => {msg.sid}");
-                return;
-            }
-
-            var ws = msg.data.result.ws;
-            if (ws == null)
+            if (string.IsNullOrWhiteSpace(e.Message))
             {
                 return;
             }
 
-            string sb = "";
-            foreach (var item in ws)
+            JObject msg;
+            try
             {
-                sb += item.cw[0].w;
+                msg = JObject.Parse(e.Message);
             }
-#if DEBUG
-            Svc.Log.Info($"识别结果{sb}");
-#endif
-            MsgToSend = sb;
-            if (msg.data.status == 2)
+            catch (JsonException ex)
+            {
+                Svc.Log.Error($"SpeakBeaver：无法解析讯飞返回：{ex.Message}");
+                return;
+            }
+
+            if (msg.Value<int?>("code") != 0)
+            {
+                Svc.Log.Error($"error => {msg.Value<string>("message")},sid => {msg.Value<string>("sid")}");
+                return;
+            }
+
+            var data = msg["data"] as JObject;
+            if (data == null)
+            {
+                return;
+            }
+
+            // 讯飞在「未开启动态修正」时，每次返回的结果都是对之前结果的追加，
+            // 必须累加所有分片；直接使用最后一片会把一句话拆成很多条短消息。
+            if (data["result"]?["ws"] is JArray wsArray)
+            {
+                foreach (var item in wsArray)
+                {
+                    if (item["cw"] is JArray cw && cw.Count > 0)
+                    {
+                        recognitionResult.Append(cw[0]["w"]?.ToString());
+                    }
+                }
+            }
+
+            MsgToSend = recognitionResult.ToString();
+            MsgIsFinal = data.Value<int?>("status") == 2;
+            Svc.Log.Info($"识别结果：{MsgToSend}");
+
+            if (MsgIsFinal)
             {
                 Svc.Log.Info("识别结束");
                 webSocket.Close();
@@ -229,12 +303,42 @@ namespace SpeakBeaver
         private static void OnClosed(object sender, EventArgs e)
         {
             Svc.Log.Info("SpeakBeaver：本次ws连接关闭");
+
+            if (timer != null)
+            {
+                timer.Stop();
+                timer.Dispose();
+                timer = null;
+            }
+
+            if (recorder != null)
+            {
+                recorder.DataAvailable -= OnDataAvailable;
+                recorder.RecordingStopped -= OnRecordingStopped;
+                try
+                {
+                    recorder.StopRecording();
+                }
+                catch (Exception)
+                {
+                    // 已经停止录音时忽略
+                }
+                recorder.Dispose();
+                recorder = null;
+            }
+
             if (IsRecording)
             {
                 RecStatusConfig.OnEnd();
             }
 
             IsRecording = false;
+
+            // 没有拿到最终结果就断开连接时，不要残留半截文本
+            if (!MsgIsFinal)
+            {
+                MsgToSend = "";
+            }
         }
 
         private static void OnDataReceived(object sender, EventArgs e)
@@ -321,10 +425,17 @@ namespace SpeakBeaver
         // 单位，秒
         private static void AutoStop(int stopTime)
         {
+            if (stopTime <= 0)
+            {
+                Svc.Log.Warning($"SpeakBeaver：自动停止时长必须大于 0（当前 {stopTime} 秒），已忽略");
+                return;
+            }
+
             if (timer != null)
             {
                 timer.Stop();
                 timer.Dispose();
+                timer = null;
             }
 
             // 初始化一个timer

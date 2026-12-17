@@ -5,7 +5,7 @@ using Dalamud.Game.Text;
 using Dalamud.Game.Text.SeStringHandling;
 using Dalamud.Game.Text.SeStringHandling.Payloads;
 using Dalamud.Interface.Colors;
-using Dalamud.Interface.Textures.TextureWraps;
+using Dalamud.Interface.Textures;
 using Dalamud.Interface.Windowing;
 using ECommons.DalamudServices;
 
@@ -13,10 +13,10 @@ namespace SpeakBeaver.Windows;
 
 public partial class ComboMainWindow : Window, IDisposable
 {
-    private readonly IDalamudTextureWrap? beaverImage;
+    private readonly ISharedImmediateTexture? beaverImage;
     private readonly Plugin plugin;
 
-    public ComboMainWindow(Plugin plugin, IDalamudTextureWrap? beaverImage) : base(
+    public ComboMainWindow(Plugin plugin, ISharedImmediateTexture? beaverImage) : base(
         "Speak Beaver")
     {
         SizeConstraints = new WindowSizeConstraints
@@ -32,7 +32,6 @@ public partial class ComboMainWindow : Window, IDisposable
     public void Dispose()
     {
         Speech2Text.Dispose();
-        beaverImage?.Dispose();
     }
 
     public override void Draw()
@@ -61,9 +60,12 @@ public partial class ComboMainWindow : Window, IDisposable
 
     public void DrawMain()
     {
-        if (beaverImage != null)
+        // 共享纹理的 GetWrapOrDefault() 只能在主线程的绘制流程中调用，
+        // 并且返回的 wrap 不能跨帧缓存（应缓存 ISharedImmediateTexture 本身）。
+        var beaverTexture = beaverImage?.GetWrapOrDefault();
+        if (beaverTexture != null)
         {
-            ImGui.Image(beaverImage.Handle, new Vector2(32, 32));
+            ImGui.Image(beaverTexture.Handle, new Vector2(32, 32));
         }
         else
         {
@@ -125,7 +127,7 @@ public partial class ComboMainWindow : Window, IDisposable
             // 设置一个button用来打开仓库网址
             if (ImGui.Button("插件主页"))
             {
-                Dalamud.Utility.Util.OpenLink("https://github.com/uiharuayako/SpeakBeaverDalamud");
+                Dalamud.Utility.Util.OpenLink("https://github.com/AnyoneCn/SpeakBeaverDalamud");
             }
 
             ImGui.SameLine();

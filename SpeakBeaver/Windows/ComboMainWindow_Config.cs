@@ -77,7 +77,13 @@ public partial class ComboMainWindow
             if (ImGui.Button("添加频道"))
             {
                 // 添加一个频道
-                Plugin.Configuration.ChannelDictionary.Add("新频道", "/xx ");
+                var newChannel = "新频道";
+                for (var i = 2; Plugin.Configuration.ChannelDictionary.ContainsKey(newChannel); i++)
+                {
+                    newChannel = $"新频道{i}";
+                }
+
+                Plugin.Configuration.ChannelDictionary.Add(newChannel, "/xx ");
                 Plugin.Configuration.Save();
 
             }
@@ -94,8 +100,8 @@ public partial class ComboMainWindow
             ImGui.NextColumn();
             ImGui.Text("删除");
             ImGui.NextColumn();
-            // 遍历频道字典
-            foreach (var (name, cmd) in Plugin.Configuration.ChannelDictionary)
+            // 遍历频道字典的快照（循环内会修改字典）
+            foreach (var (name, cmd) in Plugin.Configuration.ChannelDictionary.ToList())
             {
                 // 一个Checkbox用于判断当前选中的频道
                 bool currentChannel = name == Plugin.Configuration.Channel;
@@ -109,11 +115,20 @@ public partial class ComboMainWindow
                 ImGui.NextColumn();
                 // 一个文本框用于存放频道名称
                 var channelName = name;
-                if (ImGui.InputText($"名称##{name}", ref channelName, 200,ImGuiInputTextFlags.EnterReturnsTrue))
+                var currentName = name;
+                if (ImGui.InputText($"名称##{name}", ref channelName, 200, ImGuiInputTextFlags.EnterReturnsTrue)
+                    && channelName != name
+                    && !string.IsNullOrWhiteSpace(channelName)
+                    && !Plugin.Configuration.ChannelDictionary.ContainsKey(channelName))
                 {
                     // 如果文本框内容改变，就把改变后的内容存入字典
                     Plugin.Configuration.ChannelDictionary.Remove(name);
                     Plugin.Configuration.ChannelDictionary.Add(channelName, cmd);
+                    if (Plugin.Configuration.Channel == name)
+                    {
+                        Plugin.Configuration.Channel = channelName;
+                    }
+                    currentName = channelName;
                     Plugin.Configuration.Save();
                 }
 
@@ -123,7 +138,7 @@ public partial class ComboMainWindow
                 if (ImGui.InputText($"前缀##{name}", ref channelCmd, 20))
                 {
                     // 如果文本框内容改变，就把改变后的内容存入字典
-                    Plugin.Configuration.ChannelDictionary[channelName] = channelCmd;
+                    Plugin.Configuration.ChannelDictionary[currentName] = channelCmd;
                     Plugin.Configuration.Save();
                 }
 
@@ -132,7 +147,11 @@ public partial class ComboMainWindow
                 if (ImGui.Button($"删除##{name}"))
                 {
                     // 如果点击了删除按钮，就把当前频道从字典中移除
-                    Plugin.Configuration.ChannelDictionary.Remove(name);
+                    Plugin.Configuration.ChannelDictionary.Remove(currentName);
+                    if (Plugin.Configuration.Channel == currentName)
+                    {
+                        Plugin.Configuration.Channel = Plugin.Configuration.ChannelDictionary.Keys.FirstOrDefault() ?? "";
+                    }
                     Plugin.Configuration.Save();
                 }
                 ImGui.NextColumn();
@@ -146,7 +165,14 @@ public partial class ComboMainWindow
             // 设置一个button用于添加
             if (ImGui.Button("添加##替换词"))
             {
-                Plugin.Configuration.ReplaceDict.Add("原词", "替换词");
+                var newOriginal = "原词";
+                for (var i = 2; Plugin.Configuration.ReplaceDict.ContainsKey(newOriginal); i++)
+                {
+                    newOriginal = $"原词{i}";
+                }
+
+                Plugin.Configuration.ReplaceDict.Add(newOriginal, "替换词");
+                Plugin.Configuration.Save();
             }
             // 建立一个两列的列表，让用户编辑和添加替换词
             ImGui.Columns(3, "替换词", false);
@@ -160,14 +186,20 @@ public partial class ComboMainWindow
             ImGui.NextColumn();
 
             // 遍历替换词字典
-            foreach (var (oriStr,newStr) in Plugin.Configuration.ReplaceDict)
+            // 遍历快照：循环内会修改字典
+            foreach (var (oriStr, newStr) in Plugin.Configuration.ReplaceDict.ToList())
             {
                 var oriStrInput = oriStr;
-                if (ImGui.InputText($"原字符串##{oriStr}", ref oriStrInput, 200, ImGuiInputTextFlags.EnterReturnsTrue))
+                var currentOriginal = oriStr;
+                if (ImGui.InputText($"原字符串##{oriStr}", ref oriStrInput, 200, ImGuiInputTextFlags.EnterReturnsTrue)
+                    && oriStrInput != oriStr
+                    && !string.IsNullOrWhiteSpace(oriStrInput)
+                    && !Plugin.Configuration.ReplaceDict.ContainsKey(oriStrInput))
                 {
                     // 如果原字符串改变，就把改变后的内容存入字典
                     Plugin.Configuration.ReplaceDict.Remove(oriStr);
                     Plugin.Configuration.ReplaceDict.Add(oriStrInput, newStr);
+                    currentOriginal = oriStrInput;
                     Plugin.Configuration.Save();
                 }
                 ImGui.NextColumn();
@@ -175,7 +207,7 @@ public partial class ComboMainWindow
                 if (ImGui.InputText($"替换字符串##{oriStr}", ref newStrInput, 200))
                 {
                     // 如果替换字符串改变，就把改变后的内容存入字典
-                    Plugin.Configuration.ReplaceDict[oriStrInput] = newStrInput;
+                    Plugin.Configuration.ReplaceDict[currentOriginal] = newStrInput;
                     Plugin.Configuration.Save();
                 }
                 ImGui.NextColumn();
@@ -183,7 +215,7 @@ public partial class ComboMainWindow
                 if (ImGui.Button($"删除##{oriStr}"))
                 {
                     // 如果点击了删除按钮，就把当前替换词从字典中移除
-                    Plugin.Configuration.ReplaceDict.Remove(oriStr);
+                    Plugin.Configuration.ReplaceDict.Remove(currentOriginal);
                     Plugin.Configuration.Save();
                 }
                 ImGui.NextColumn();

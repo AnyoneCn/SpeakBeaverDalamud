@@ -5,6 +5,8 @@
 > 本仓库已包含自己的 Dalamud 插件库清单：在游戏内输入 `/xlsettings`，进入“实验性（测试版）” → “自定义插件库”，添加 `https://raw.githubusercontent.com/AnyoneCn/SpeakBeaverDalamud/master/pluginmaster.json` 并保存，然后在 `/xlplugins` 中搜索并安装 Speak Beaver 即可。也可以把编译输出目录 `SpeakBeaver/bin/x64/Release/` 下的 `SpeakBeaver.dll` 加入 Dev Plugin Locations 进行本地开发加载。仓库中的 `dist/` 目录也提供了可直接使用的打包版本。  
 > 重新构建需要 .NET 10 SDK，并已安装 XIVLauncher/Dalamud（或通过 `DALAMUD_HOME` 指向 Dalamud 的 dev 目录）：`dotnet build SpeakBeaver/SpeakBeaver.csproj -c Release`。  
 > 注意：`/svoice`（不带参数）现在会打开主窗口；另外修复了窗口绘制时多余的 `ImGui.End()` 调用。
+>
+> **0.2.1.0 修复（2026-12-17）：** 插件图片改为在绘制时读取共享纹理（修复 API 15 下在插件构造函数里读纹理触发 main-thread 断言导致加载失败的问题）；讯飞流式转写会先拼接所有分片，再发送完整文本；修复设置页修改关键词、频道或替换词时在 foreach 中修改字典抛异常的问题；重复初始化/刷新语音识别时不再重复加载语法或抛 “already recognizing” 异常；修正讯飞请求的 `eos` 参数名（原 `vad_eos` 无效）以及「候选句个数」设置不生效的问题。
 
 这是一个让FF14支持语音输入的程序。和[Python版](https://github.com/uiharuayako/SpeakBeaver)原理相同但更为方便快捷  
 

@@ -4,11 +4,11 @@
     <PropertyGroup>
         <Author>Uiharu</Author>
         <Name>Speak Beaver</Name>
-        <Version>0.2.0.0</Version>
+        <Version>0.2.1.0</Version>
         <Punchline>大河狸会帮助你输入信息，但是代价是什么呢</Punchline>
         <Description>/speak 打开主界面，主界面里有命令帮助和使用说明，/svoice 打开语音控制界面</Description>
-        <RepoUrl>https://github.com/uiharuayako/SpeakBeaverDalamud</RepoUrl>
-        <IconUrl>https://raw.githubusercontent.com/uiharuayako/SpeakBeaverDalamud/master/Data/beaver.png</IconUrl>
+        <RepoUrl>https://github.com/AnyoneCn/SpeakBeaverDalamud</RepoUrl>
+        <IconUrl>https://raw.githubusercontent.com/AnyoneCn/SpeakBeaverDalamud/master/Data/beaver.png</IconUrl>
         <Tags>speak;voice;beavers</Tags>
         <ApplicableVersion>any</ApplicableVersion>
     </PropertyGroup>

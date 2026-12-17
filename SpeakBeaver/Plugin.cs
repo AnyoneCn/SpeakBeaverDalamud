@@ -48,11 +48,13 @@ namespace SpeakBeaver
             // 加载插件图片
             var imagePath = Path.Combine(PluginInterface.AssemblyLocation.Directory?.FullName!, "beaver.png");
             Svc.Log.Info(imagePath);
-            var beaverImage = Svc.Texture.GetFromFile(imagePath).GetWrapOrDefault();
-            if (beaverImage == null)
+            // 注意：GetWrapOrDefault() 只能在主线程（绘制时）调用，不能放进插件构造函数。
+            if (!File.Exists(imagePath))
             {
-                Svc.Log.Warning($"无法加载插件图片：{imagePath}");
+                Svc.Log.Warning($"找不到插件图片：{imagePath}");
             }
+
+            var beaverImage = Svc.Texture.GetFromFile(imagePath);
 
             // 初始化语音控制
             voiceControl = new VoiceControlManager();
@@ -83,16 +85,29 @@ namespace SpeakBeaver
 
         private void OnFrameworkUpdate(object _)
         {
-            if (Speech2Text.IsRecording && !Speech2Text.MsgToSend.Equals(""))
+            var msg = Speech2Text.MsgToSend;
+            if (msg.Length != 0)
             {
-                RecStatusConfig.SendMsg(Speech2Text.MsgToSend);
-                Speech2Text.MsgToSend = "";
+                if (Speech2Text.MsgIsFinal)
+                {
+                    // 讯飞返回的最后一片结果，此时文本已经拼接完整。
+                    Speech2Text.MsgToSend = "";
+                    Speech2Text.MsgIsFinal = false;
+                    RecStatusConfig.SendMsg(msg);
+                }
+                else if (!string.IsNullOrEmpty(Configuration.CloseWord) && msg.Contains(Configuration.CloseWord))
+                {
+                    // 中途的识别结果只用于检测停止词，不发送到聊天框。
+                    Speech2Text.Stop();
+                    Speech2Text.MsgToSend = "";
+                }
             }
 
-            if (!VoiceControlManager.Command.Equals(""))
+            var command = VoiceControlManager.Command;
+            if (command.Length != 0)
             {
-                Chat.SendMessage(VoiceControlManager.Command);
                 VoiceControlManager.Command = "";
+                Chat.SendMessage(command);
             }
             RecStatusConfig.UpdateStatus();
             UpdateChannelBar();
@@ -151,12 +166,14 @@ namespace SpeakBeaver
                 string[] argsList = args.Split(' ');
                 if (argsList.Length == 2)
                 {
-                    if (int.TryParse(argsList[1], out int limit))
+                    if (int.TryParse(argsList[1], out int limit) && limit > 0)
                     {
                         StartSTTWithArgs(limit);
                         return;
                     }
                 }
+                Plugin.SayBeaver("用法：/speak limit <正整数秒数>，例如：/speak limit 20");
+                return;
             }
             // 开始一次无限制时长的语音识别，格式/speak unlimited
             if (command == CommandName && args.Equals("unlimited"))
@@ -173,17 +190,17 @@ namespace SpeakBeaver
             // 语音识别开启
             if (command == VoiceCommandName && args.Equals("start"))
             {
-                voiceControl.Start();
                 Configuration.EnableVoiceControl = true;
                 Configuration.Save();
+                voiceControl.Start();
                 return;
             }
             // 语音识别关闭
             if (command == VoiceCommandName && args.Equals("stop"))
             {
-                voiceControl.Stop();
                 Configuration.EnableVoiceControl = false;
                 Configuration.Save();
+                voiceControl.Stop();
                 return;
             }
 

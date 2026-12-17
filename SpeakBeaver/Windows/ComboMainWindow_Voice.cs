@@ -1,3 +1,4 @@
+using System.Linq;
 using Dalamud.Bindings.ImGui;
 
 namespace SpeakBeaver.Windows;
@@ -16,17 +17,14 @@ public partial class ComboMainWindow
         {
             Plugin.Configuration.EnableVoiceControl = enableVoiceControl;
             Plugin.Configuration.Save();
-            // 当语音控制被设置为关闭，且语音控制当前开启（不为停止即开启）
-            if (!enableVoiceControl && !voiceControl.GetStatus().Equals("停止"))
+
+            if (enableVoiceControl)
             {
-                // 停止语音控制
-                voiceControl.Stop();
-            }
-            // 当语音控制被设置为开启，且语音控制当前关闭（为停止）
-            if (enableVoiceControl && voiceControl.GetStatus().Equals("停止"))
-            {
-                // 开启语音控制
                 voiceControl.Start();
+            }
+            else
+            {
+                voiceControl.Stop();
             }
         }
         // 初始化语音控制服务
@@ -38,8 +36,15 @@ public partial class ComboMainWindow
         // 添加命令按钮
         if (ImGui.Button("添加命令"))
         {
-            // 添加命令
-            Plugin.Configuration.VoiceControl.Add("语音关键词", "命令");
+            // 避免重复添加同名关键词导致 Dictionary.Add 抛异常
+            var newKeyword = "语音关键词";
+            for (var i = 2; Plugin.Configuration.VoiceControl.ContainsKey(newKeyword); i++)
+            {
+                newKeyword = $"语音关键词{i}";
+            }
+
+            Plugin.Configuration.VoiceControl.Add(newKeyword, "命令");
+            Plugin.Configuration.Save();
         }
         // 设置一个列表，有三列，第一列是关键词，第二列是命令，第三列是一个用于删除当前关键词的按钮
         ImGui.Columns(3, "语音控制列表", false);
@@ -52,32 +57,41 @@ public partial class ComboMainWindow
         ImGui.NextColumn();
         ImGui.Text("删除");
         ImGui.NextColumn();
-        foreach (var (keyWord, command) in Plugin.Configuration.VoiceControl)
+        // 遍历快照：下面的代码会修改字典，直接 foreach 字典会抛 InvalidOperationException
+        foreach (var (keyWord, command) in Plugin.Configuration.VoiceControl.ToList())
         {
-            var keyWordCopy = keyWord;
-            if (ImGui.InputText($"##语音关键词{keyWordCopy}", ref keyWordCopy, 100, ImGuiInputTextFlags.EnterReturnsTrue))
+            var currentKeyword = keyWord;
+            var keywordInput = keyWord;
+            if (ImGui.InputText($"##语音关键词{keyWord}", ref keywordInput, 100, ImGuiInputTextFlags.EnterReturnsTrue))
             {
-                // 修改关键词
-                Plugin.Configuration.VoiceControl.Remove(keyWord);
-                Plugin.Configuration.VoiceControl.Add(keyWordCopy, command);
-                Plugin.Configuration.Save();
+                // 修改关键词（不能为空，也不能和已有的关键词重名）
+                if (keywordInput != keyWord && !string.IsNullOrWhiteSpace(keywordInput) &&
+                    !Plugin.Configuration.VoiceControl.ContainsKey(keywordInput))
+                {
+                    Plugin.Configuration.VoiceControl.Remove(keyWord);
+                    Plugin.Configuration.VoiceControl.Add(keywordInput, command);
+                    Plugin.Configuration.Save();
+                    currentKeyword = keywordInput;
+                }
             }
+
             ImGui.NextColumn();
-            var commandCopy = command;
-            if (ImGui.InputText($"##命令{keyWordCopy}", ref commandCopy, 200))
+            var commandInput = command;
+            if (ImGui.InputText($"##命令{keyWord}", ref commandInput, 200))
             {
                 // 修改命令
-                Plugin.Configuration.VoiceControl.Remove(keyWord);
-                Plugin.Configuration.VoiceControl.Add(keyWord, commandCopy);
+                Plugin.Configuration.VoiceControl[currentKeyword] = commandInput;
                 Plugin.Configuration.Save();
             }
+
             ImGui.NextColumn();
-            if (ImGui.Button($"删除##{keyWordCopy}"))
+            if (ImGui.Button($"删除##{keyWord}"))
             {
                 // 删除关键词
-                Plugin.Configuration.VoiceControl.Remove(keyWord);
+                Plugin.Configuration.VoiceControl.Remove(currentKeyword);
                 Plugin.Configuration.Save();
             }
+
             ImGui.NextColumn();
         }
         ImGui.Columns(1);
